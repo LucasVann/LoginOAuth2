@@ -33,4 +33,5 @@ build/
 .vscode/
 
 ### Properties ###
-*.properties
+src/main/resources/application.properties
+
