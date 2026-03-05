@@ -35,3 +35,20 @@ build/
 ### Properties ###
 src/main/resources/application.properties
 
+# --- BACKEND (Java/Maven) ---
+**/target/
+**/*.class
+**/.mvn/
+**/mvnw
+**/mvnw.cmd
+
+# --- FRONTEND (Node/Vue) ---
+**/node_modules/
+**/dist/
+**/.env.local
+
+# --- IDEs y Sistema ---
+**/.idea/
+**/.vscode/
+**/*.iml
+.DS_Store

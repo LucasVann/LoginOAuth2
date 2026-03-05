@@ -1,0 +1,30 @@
+server:
+  port: ${PORT:8080} # Railway asignará el puerto dinámicamente
+
+spring:
+  datasource:
+    url: ${JDBC_DATABASE_URL} # Railway te dará esta URL al crear la DB
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  
+  jpa: # Debe estar al mismo nivel que 'datasource'
+    hibernate:
+      ddl-auto: update 
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+
+  security: # Debe estar al mismo nivel que 'datasource' y 'jpa'
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            redirect-uri: "{baseUrl}/login/oauth2/code/google"
+
+app: # 'app' es una raíz nueva, va al inicio de la línea
+  cors:
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}
