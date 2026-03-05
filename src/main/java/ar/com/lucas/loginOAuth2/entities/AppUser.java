@@ -1,6 +1,5 @@
 package ar.com.lucas.loginOAuth2.entities;
 
-import java.security.AuthProvider;
 import java.util.Collection;
 import java.util.Set;
 
@@ -10,6 +9,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -21,11 +21,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "users")
-public class User implements UserDetails {
+@Table(name = "app_user")
+public class AppUser implements UserDetails {
 
 	private static final long serialVersionUID = 3415611248057883359L;
 
@@ -64,8 +65,12 @@ public class User implements UserDetails {
 	private boolean credentialsNonExpired;
 
 	@ManyToMany(fetch = FetchType.EAGER)
-	@JoinTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "role_id"))
+	@JoinTable(name = "users_roles", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "role_id"))
 	private Set<Roles> roles;
+
+	// Dentro de tu clase AppUser
+	@OneToOne(mappedBy = "appUser", cascade = CascadeType.ALL)
+	private PersonalData personalData;
 
 	public Long getId() {
 		return id;
@@ -158,6 +163,14 @@ public class User implements UserDetails {
 
 	public void setProviderId(String providerId) {
 		this.providerId = providerId;
+	}
+
+	public PersonalData getPersonalData() {
+		return personalData;
+	}
+
+	public void setPersonalData(PersonalData personalData) {
+		this.personalData = personalData;
 	}
 
 }

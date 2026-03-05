@@ -1,31 +1,29 @@
 package ar.com.lucas.loginOAuth2.controller;
 
-import java.util.List;
-
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
-import ar.com.lucas.loginOAuth2.entities.User;
-import ar.com.lucas.loginOAuth2.repository.LoginRepository;
+import ar.com.lucas.loginOAuth2.repository.UserRepository;
+
 
 @Controller
 public class LoginController {
 
-	private LoginRepository loginRepository;
+	private UserRepository userRepository;
 
-	public LoginController(LoginRepository loginRepository) {
-		this.loginRepository = loginRepository;
+	public LoginController(UserRepository userRepository) {
+		this.userRepository = userRepository;
 	}
-	
-    @GetMapping("/login")
-    public String login() {
-        return "login"; // ⚠ SIN .html
-    }
+
+	@GetMapping("/login") 
+	public String login() {
+		return "login";
+	}
 
 	@GetMapping("/")
 	public String home2() {
-		List <User> lista = loginRepository.findAll();
+//		List <User> lista = loginRepository.findAll();
 		return "Hola";
 	}
 
