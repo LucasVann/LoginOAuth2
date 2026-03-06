@@ -39,10 +39,6 @@
 
 <script setup>
 import { ref } from 'vue';
-import axios from 'axios';
-
-// Configuración de Axios para enviar cookies al backend
-axios.defaults.withCredentials = true;
 
 const form = ref({
   username: '',
@@ -52,34 +48,43 @@ const form = ref({
 // Lógica para Login con Usuario/Password
 const handleClassicLogin = async () => {
   try {
-    // 1. Enviamos el objeto plano. Axios le pone automáticamente Content-Type: application/json
-    const response = await axios.post('http://localhost:8080/auth/login', {
-        email: form.value.username, // Asegurate que la llave coincida con el DTO (email)
+    // 1. Enviamos JSON al backend
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+    const response = await fetch(`${apiUrl}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        email: form.value.username,
         password: form.value.password
+      })
     });
 
-    if (response.data.success) {
+    const responseData = await response.json();
+
+    if (response.ok && responseData.success) {
       alert("¡Login exitoso!");
       // Guardamos el token si tu backend lo devuelve
-      if(response.data.data.token) {
-          localStorage.setItem('token', response.data.data.token);
+      if(responseData?.data?.token) {
+          localStorage.setItem('token', responseData.data.token);
       }
       window.location.href = '/dashboard'; 
     }
   } catch (error) {
     // Usamos tu estructura de errores segura
-    const msg = error.response?.data?.message || "Usuario o contraseña incorrectos";
-    alert(error.response?.status === 400 ? "Datos inválidos" : msg);
+    alert(error?.message || 'Usuario o contraseña incorrectos');
   }
 };
 
 // Lógica para OAuth2 (Redirige al Backend de Spring)
 const loginWith = (provider) => {
-  window.location.href = `http://localhost:8080/oauth2/authorization/${provider}`;
+  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+  window.location.href = `${apiUrl}/oauth2/authorization/${provider}`;
 };
 
 const goToRegister = () => {
-  window.location.href = `http://localhost:5173/register`;
+  const appUrl = import.meta.env.VITE_APP_URL || window.location.origin;
+  window.location.href = `${appUrl}/register`;
 };
 </script>
 

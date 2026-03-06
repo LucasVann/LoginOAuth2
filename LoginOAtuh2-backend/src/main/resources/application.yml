@@ -3,9 +3,12 @@ server:
 
 spring:
   datasource:
-    url: ${JDBC_DATABASE_URL} # Railway te dará esta URL al crear la DB
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    # Soporta dos formatos de Railway:
+    # 1) JDBC_DATABASE_URL = jdbc:mysql://...
+    # 2) MYSQL_URL = mysql://... (se transforma a jdbc:mysql://...)
+    url: ${JDBC_DATABASE_URL:jdbc:${MYSQL_URL:}}
+    username: ${DB_USERNAME:${MYSQLUSER:}}
+    password: ${DB_PASSWORD:${MYSQLPASSWORD:}}
     driver-class-name: com.mysql.cj.jdbc.Driver
   
   jpa: # Debe estar al mismo nivel que 'datasource'
@@ -26,5 +29,6 @@ spring:
             redirect-uri: "{baseUrl}/login/oauth2/code/google"
 
 app: # 'app' es una raíz nueva, va al inicio de la línea
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
   cors:
     allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}

@@ -45,7 +45,6 @@
 
 <script setup>
 import { ref, computed } from 'vue';
-import axios from 'axios';
 import { useRouter } from 'vue-router';
 
 const router = useRouter();
@@ -80,19 +79,26 @@ const isFormValid = computed(() => {
 const handleRegister = async () => {
   loading.value = true;
   try {
-    const res = await axios.post('http://localhost:8080/auth/register', form.value);
-    
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+    const res = await fetch(`${apiUrl}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(form.value)
+    });
+    const data = await res.json();
+
     // Verificamos tu boolean 'success' del DTO de Spring
-    if (res.data.success) {
-      alert(res.data.message || "¡Registro exitoso!");
+    if (res.ok && data.success) {
+      alert(data.message || "¡Registro exitoso!");
       router.push('/'); 
     } else {
       // Si success es false pero el status fue 200 (poco probable con tu Handler, pero posible)
-      alert(res.data.message);
+      alert(data.message);
     }
   } catch (error) {
     // Aquí cae si el GlobalExceptionHandler mandó un 400 o 500
-    const apiError = error.response?.data?.message || "Error de conexión con el servidor";
+    const apiError = error?.message || "Error de conexión con el servidor";
     alert(apiError);
   } finally {
     loading.value = false;
