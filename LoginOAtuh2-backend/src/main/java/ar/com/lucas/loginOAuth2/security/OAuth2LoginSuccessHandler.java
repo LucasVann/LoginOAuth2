@@ -4,10 +4,11 @@ import java.io.IOException;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.stereotype.Component;
 
-import ar.com.lucas.loginOAuth2.entities.AppUser;
 import ar.com.lucas.loginOAuth2.entities.Provider;
 import ar.com.lucas.loginOAuth2.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,14 +30,18 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
 
 	@Override
 	public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
-			Authentication authentication) throws IOException {
+	        Authentication authentication) throws IOException {
 
-		// Ahora esto ya no lanzará RuntimeException, sino que creará al usuario
-		AppUser user = userService.getAppUserFromAuthentication(authentication);
+	    // 1. Aseguramos que el usuario se cree/recupere de la DB
+	    userService.getAppUserFromAuthentication(authentication);
 
-		// El resto de tu lógica de redirección...
-		String targetUrl = frontendUrl + "/login-success";
-		getRedirectStrategy().sendRedirect(request, response, targetUrl);
+	    // 2. FORZAR el guardado del contexto en la sesión
+	    HttpSessionSecurityContextRepository repo = new HttpSessionSecurityContextRepository();
+	    repo.saveContext(SecurityContextHolder.getContext(), request, response);
+
+	    // 3. Redirigir
+	    String targetUrl = frontendUrl + "/login-success";
+	    getRedirectStrategy().sendRedirect(request, response, targetUrl);
 	}
 
 	private Provider checkProvider(String auth) {
