@@ -39,6 +39,7 @@
 
 <script setup>
 import { ref } from 'vue';
+import axios from 'axios'; // 1. Importación que faltaba
 
 const form = ref({
   username: '',
@@ -48,54 +49,46 @@ const form = ref({
 // Lógica para Login con Usuario/Password
 const handleClassicLogin = async () => {
   try {
+    // 2. Usamos la URL de entorno que configuramos para Railway
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080'; 
 
-    // 1. Enviamos JSON al backend
-    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
-    const response = await fetch(`${apiUrl}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        email: form.value.username,
-
-    // 1. Enviamos el objeto plano. Axios le pone automáticamente Content-Type: application/json
-    const response = await axios.post('/auth/login', {
-        email: form.value.username, // Asegurate que la llave coincida con el DTO (email)
-
-        password: form.value.password
-      })
+    // 3. Limpiamos la mezcla de fetch y axios. Usamos solo AXIOS que es más limpio.
+    const response = await axios.post(`${apiUrl}/auth/login`, {
+      email: form.value.username, 
+      password: form.value.password
+    }, {
+      withCredentials: true // Importante para manejar sesiones/cookies si el backend lo requiere
     });
 
-    const responseData = await response.json();
+    // Axios ya devuelve el JSON en la propiedad .data
+    const responseData = response.data;
 
-    if (response.ok && responseData.success) {
+    if (responseData.success) {
       alert("¡Login exitoso!");
-      // Guardamos el token si tu backend lo devuelve
       if(responseData?.data?.token) {
           localStorage.setItem('token', responseData.data.token);
       }
       window.location.href = '/dashboard'; 
     }
   } catch (error) {
-    // Usamos tu estructura de errores segura
-    alert(error?.message || 'Usuario o contraseña incorrectos');
+    // Manejo de errores simplificado para que no rompa el build
+    const errorMsg = error.response?.data?.message || 'Usuario o contraseña incorrectos';
+    alert(errorMsg);
   }
 };
 
-// Lógica para OAuth2 (Redirige al Backend de Spring)
 const loginWith = (provider) => {
   const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
   window.location.href = `${apiUrl}/oauth2/authorization/${provider}`;
 };
 
 const goToRegister = () => {
-  const appUrl = import.meta.env.VITE_APP_URL || window.location.origin;
-  window.location.href = `${appUrl}/register`;
+  // Usamos origin para que funcione tanto en local como en producción
+  window.location.href = `${window.location.origin}/register`;
 };
 </script>
 
 <style scoped>
-/* Pegamos exactamente los mismos estilos que tenías */
 .login-page {
   display: flex; justify-content: center; align-items: center;
   min-height: 100vh; background: #f4f7f6; font-family: 'Segoe UI', sans-serif;
