@@ -12,6 +12,7 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -48,14 +49,11 @@ public class SecurityConfig {
 
 	@Bean
 	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-		http.csrf(csrf -> csrf.disable())
-				// 1. Activar CORS con la configuración del Bean de arriba
-				.cors(Customizer.withDefaults()).authorizeHttpRequests(auth -> auth
-						// 2. Permitir explícitamente el registro, login y el token
-						.requestMatchers("/auth/**").permitAll().requestMatchers("/login/**", "/oauth2/**").permitAll()
-						// 3. Opcional: Permitir peticiones OPTIONS (CORS Preflight) a todo
-						.requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll().anyRequest()
-						.authenticated())
+		http.csrf(csrf -> csrf.disable()).cors(Customizer.withDefaults()).sessionManagement(session -> session
+				// Permite que Spring cree una sesión para guardar la auth de Google
+				.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+				.authorizeHttpRequests(auth -> auth.requestMatchers("/auth/**", "/login/**", "/oauth2/**").permitAll()
+						.anyRequest().authenticated())
 				.oauth2Login(oauth2 -> oauth2.successHandler(oAuth2LoginSuccessHandler));
 
 		return http.build();
@@ -68,28 +66,19 @@ public class SecurityConfig {
 
 	@Bean
 	public CorsConfigurationSource corsConfigurationSource() {
-	    CorsConfiguration configuration = new CorsConfiguration();
-	    
-	    // Leemos de la variable, si no existe usamos localhost para que no rompa
-	    String originsStr = (allowedOrigins != null && !allowedOrigins.isEmpty()) 
-	                        ? allowedOrigins 
-	                        : "http://localhost:5173";
+		CorsConfiguration configuration = new CorsConfiguration();
+		// Separar orígenes por coma para soportar local y producción
+		List<String> origins = Arrays.asList(allowedOrigins.split(","));
 
-	    List<String> origins = Arrays.stream(originsStr.split(","))
-	            .map(String::trim)
-	            .filter(origin -> !origin.isEmpty())
-	            .collect(Collectors.toList());
+		configuration.setAllowedOrigins(origins);
+		configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+		configuration.setAllowedHeaders(Arrays.asList("*"));
+		configuration.setAllowCredentials(true); // Crucial para recibir la JSESSIONID
+		configuration.setExposedHeaders(Arrays.asList("Authorization"));
 
-	    configuration.setAllowedOrigins(origins);
-	    configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-	    // Usar "*" en headers es vital para que Railway no bloquee el preflight
-	    configuration.setAllowedHeaders(Arrays.asList("*")); 
-	    configuration.setAllowCredentials(true);
-	    configuration.setExposedHeaders(Arrays.asList("Authorization"));
-
-	    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-	    source.registerCorsConfiguration("/**", configuration);
-	    return source;
+		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+		source.registerCorsConfiguration("/**", configuration);
+		return source;
 	}
 
 	@Bean

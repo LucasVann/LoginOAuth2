@@ -1,6 +1,12 @@
 server:
-  port: ${PORT:8080} # Railway asignará el puerto dinámicamente
+  port: ${PORT:8080}
   forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        secure: true # Obligatorio para HTTPS en Railway
+        same-site: none # Permite enviar la cookie desde el dominio del front al del back
+        http-only: true
 
 spring:
   datasource:

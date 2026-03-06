@@ -1,7 +1,9 @@
 package ar.com.lucas.loginOAuth2.controller;
 
+import java.util.HashMap;
 import java.util.Map;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,10 +47,16 @@ public class AuthController {
 	}
 
 	@GetMapping("/token")
-	public ResponseEntity<ApiResponse<Map<String, String>>> getMyToken(Authentication auth) {
-		// 1. El controlador no hace lógica, solo delega al JwtService
-		// 2. Rodeamos con la lógica de respuesta DTO que pediste
-		String token = jwtService.generateToken(auth);
-		return ResponseEntity.ok(ApiResponse.success("Token generado", Map.of("token", token)));
+	public ResponseEntity<?> getToken(Authentication authentication) {
+		// Si authentication es null, la sesión no se mantuvo
+		if (authentication == null || !authentication.isAuthenticated()) {
+			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ApiResponse("No autenticado", false, null));
+		}
+
+		String token = jwtService.generateToken(authentication);
+		Map<String, String> data = new HashMap<>();
+		data.put("token", token);
+
+		return ResponseEntity.ok(new ApiResponse("Token generado", true, data));
 	}
 }
