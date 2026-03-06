@@ -36,7 +36,7 @@ public class SecurityConfig {
 	// Handler que decide qué hacer cuando el login OAuth2 sale bien
 	private final CustomAuthenticationFailureHandler failureHandler;
 
-	@Value("${app.cors.allowed-origins:http://localhost:5173}")
+	@Value("${app.cors.allowed-origins}")
 	private String allowedOrigins;
 
 	public SecurityConfig(CustomOAuth2UserService customOAuth2UserService,
