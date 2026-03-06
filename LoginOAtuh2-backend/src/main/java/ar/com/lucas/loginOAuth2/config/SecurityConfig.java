@@ -68,29 +68,28 @@ public class SecurityConfig {
 
 	@Bean
 	public CorsConfigurationSource corsConfigurationSource() {
-		CorsConfiguration configuration = new CorsConfiguration();
+	    CorsConfiguration configuration = new CorsConfiguration();
+	    
+	    // Leemos de la variable, si no existe usamos localhost para que no rompa
+	    String originsStr = (allowedOrigins != null && !allowedOrigins.isEmpty()) 
+	                        ? allowedOrigins 
+	                        : "http://localhost:5173";
 
-		// Convertimos el String separado por comas en una lista real
-		// Si estás en local, usará "http://localhost:5173"
-		// Si estás en Railway, usará la URL de producción
-		List<String> origins = Arrays.stream(allowedOrigins.split(",")).map(String::trim)
-				.filter(origin -> !origin.isEmpty()).collect(Collectors.toList());
+	    List<String> origins = Arrays.stream(originsStr.split(","))
+	            .map(String::trim)
+	            .filter(origin -> !origin.isEmpty())
+	            .collect(Collectors.toList());
 
-		configuration.setAllowedOrigins(origins);
+	    configuration.setAllowedOrigins(origins);
+	    configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+	    // Usar "*" en headers es vital para que Railway no bloquee el preflight
+	    configuration.setAllowedHeaders(Arrays.asList("*")); 
+	    configuration.setAllowCredentials(true);
+	    configuration.setExposedHeaders(Arrays.asList("Authorization"));
 
-		// Métodos permitidos
-		configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-
-		// IMPORTANTE: Permitir todos los headers para evitar errores de "preflight"
-		configuration.setAllowedHeaders(Arrays.asList("*"));
-
-		// Permitir el envío de Cookies y el header de Authorization
-		configuration.setAllowCredentials(true);
-		configuration.setExposedHeaders(Arrays.asList("Authorization"));
-
-		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-		source.registerCorsConfiguration("/**", configuration);
-		return source;
+	    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+	    source.registerCorsConfiguration("/**", configuration);
+	    return source;
 	}
 
 	@Bean
