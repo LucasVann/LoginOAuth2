@@ -21,14 +21,14 @@ const loading = ref(true);
 onMounted(async () => {
   try {
     // 1. Pedimos el Token
-    const res = await axios.get('http://localhost:8080/auth/token', { withCredentials: true });
+    const res = await axios.get('/auth/token', { withCredentials: true });
     const token = res.data.data.token;
     
     if (token) {
       localStorage.setItem('jwt', token);
       
       // 2. Pedimos el Usuario (Aquí es donde te da el 404)
-      const userRes = await axios.get('http://localhost:8080/user/me', {
+      const userRes = await axios.get('/user/me', {
         headers: { Authorization: `Bearer ${token}` }
       });
       user.value = userRes.data.data;

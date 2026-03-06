@@ -53,7 +53,7 @@ const form = ref({
 const handleClassicLogin = async () => {
   try {
     // 1. Enviamos el objeto plano. Axios le pone automáticamente Content-Type: application/json
-    const response = await axios.post('http://localhost:8080/auth/login', {
+    const response = await axios.post('/auth/login', {
         email: form.value.username, // Asegurate que la llave coincida con el DTO (email)
         password: form.value.password
     });
@@ -75,11 +75,13 @@ const handleClassicLogin = async () => {
 
 // Lógica para OAuth2 (Redirige al Backend de Spring)
 const loginWith = (provider) => {
-  window.location.href = `http://localhost:8080/oauth2/authorization/${provider}`;
+  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+  window.location.href = `${apiUrl}/oauth2/authorization/${provider}`;
 };
 
 const goToRegister = () => {
-  window.location.href = `http://localhost:5173/register`;
+  const appUrl = import.meta.env.VITE_APP_URL || window.location.origin;
+  window.location.href = `${appUrl}/register`;
 };
 </script>
 
