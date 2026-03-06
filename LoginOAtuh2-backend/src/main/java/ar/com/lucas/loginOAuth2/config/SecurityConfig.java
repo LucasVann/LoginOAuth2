@@ -49,28 +49,28 @@ public class SecurityConfig {
 
 	@Bean
 	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-		http.csrf(csrf -> csrf.disable()).cors(Customizer.withDefaults()).sessionManagement(session -> session
-				// Aseguramos que Spring use sesiones de Servlet
-				.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
-				.authorizeHttpRequests(auth -> auth.requestMatchers("/auth/**", "/login/**", "/oauth2/**").permitAll()
-						.anyRequest().authenticated())
+		http.csrf(csrf -> csrf.disable()) // Desactivado para pruebas locales
+				.cors(Customizer.withDefaults()) // Usa el bean corsConfigurationSource()
+				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+				.authorizeHttpRequests(
+						auth -> auth.requestMatchers("/auth/**", "/login/**", "/oauth2/**", "/favicon.ico").permitAll()
+								.anyRequest().authenticated())
 				.oauth2Login(oauth -> oauth.successHandler(oAuth2LoginSuccessHandler));
 
 		return http.build();
 	}
 
-	// Verifica que tu Bean de CORS permita explícitamente las credenciales
 	@Bean
 	public CorsConfigurationSource corsConfigurationSource() {
-		CorsConfiguration configuration = new CorsConfiguration();
-		// Usa la lista de tus dominios de Railway sin el "/" al final
-		configuration.setAllowedOrigins(Arrays.asList("https://loginoauth2-frontend-production.up.railway.app"));
-		configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-		configuration.setAllowedHeaders(Arrays.asList("*"));
-		configuration.setAllowCredentials(true); // <--- ESTO ES VITAL
+		CorsConfiguration config = new CorsConfiguration();
+		// IMPORTANTE: Exactamente el puerto de tu Frontend
+		config.setAllowedOrigins(List.of("http://localhost:5173"));
+		config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+		config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With"));
+		config.setAllowCredentials(true); // PERMITE enviar la cookie JSESSIONID
 
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-		source.registerCorsConfiguration("/**", configuration);
+		source.registerCorsConfiguration("/**", config);
 		return source;
 	}
 
