@@ -16,6 +16,7 @@ import ar.com.lucas.loginOAuth2.dto.ApiResponse;
 import ar.com.lucas.loginOAuth2.dto.LoginRequestDto;
 import ar.com.lucas.loginOAuth2.dto.RegisterRequestDto;
 import ar.com.lucas.loginOAuth2.security.JwtService;
+import ar.com.lucas.loginOAuth2.security.OAuth2LoginSuccessHandler;
 import ar.com.lucas.loginOAuth2.service.AuthService;
 import jakarta.validation.Valid;
 

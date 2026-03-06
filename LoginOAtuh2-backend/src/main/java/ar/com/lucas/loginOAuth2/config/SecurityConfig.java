@@ -1,8 +1,6 @@
 package ar.com.lucas.loginOAuth2.config;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -25,37 +23,30 @@ import ar.com.lucas.loginOAuth2.security.OAuth2LoginSuccessHandler;
 import ar.com.lucas.loginOAuth2.service.CustomOAuth2UserService;
 
 @Configuration
-@EnableWebSecurity // Activa la configuración de Spring Security
+@EnableWebSecurity
 public class SecurityConfig {
-
-	// Servicio que procesa los datos que vienen de Google/GitHub
 	private final CustomOAuth2UserService customOAuth2UserService;
-
-	// Handler que decide qué hacer cuando el login OAuth2 sale bien
-	private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
-
-	// Handler que decide qué hacer cuando el login OAuth2 sale bien
 	private final CustomAuthenticationFailureHandler failureHandler;
 
-	@Value("${app.cors.allowed-origins}")
+	@Value("${app.cors.allowed-origins:http://localhost:5173}")
 	private String allowedOrigins;
 
+	// Solo inyectamos lo que NO cause ciclos
 	public SecurityConfig(CustomOAuth2UserService customOAuth2UserService,
-			OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler, CustomAuthenticationFailureHandler failureHandler) {
+			CustomAuthenticationFailureHandler failureHandler) {
 		this.customOAuth2UserService = customOAuth2UserService;
-		this.oAuth2LoginSuccessHandler = oAuth2LoginSuccessHandler;
 		this.failureHandler = failureHandler;
 	}
 
 	@Bean
-	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-		http.csrf(csrf -> csrf.disable()) // Desactivado para pruebas locales
-				.cors(Customizer.withDefaults()) // Usa el bean corsConfigurationSource()
+	public SecurityFilterChain securityFilterChain(HttpSecurity http, OAuth2LoginSuccessHandler successHandler)
+			throws Exception {
+		http.csrf(csrf -> csrf.disable()).cors(Customizer.withDefaults())
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
 				.authorizeHttpRequests(
 						auth -> auth.requestMatchers("/auth/**", "/login/**", "/oauth2/**", "/favicon.ico").permitAll()
 								.anyRequest().authenticated())
-				.oauth2Login(oauth -> oauth.successHandler(oAuth2LoginSuccessHandler));
+				.oauth2Login(oauth -> oauth.successHandler(successHandler)); // Inyectado aquí
 
 		return http.build();
 	}

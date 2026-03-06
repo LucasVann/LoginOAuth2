@@ -20,7 +20,7 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
 	private final JwtService jwtService;
 	private final UserService userService;
 
-	@Value("${app.frontend-url:http://localhost:5173}")
+	@Value("${FRONTEND_URL:http://localhost:5173}")
 	private String frontendUrl;
 
 	public OAuth2LoginSuccessHandler(JwtService jwtService, UserService userService) {
