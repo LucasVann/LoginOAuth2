@@ -80,7 +80,7 @@ const isFormValid = computed(() => {
 const handleRegister = async () => {
   loading.value = true;
   try {
-    const res = await axios.post('http://localhost:8080/auth/register', form.value);
+    const res = await axios.post('/auth/register', form.value);
     
     // Verificamos tu boolean 'success' del DTO de Spring
     if (res.data.success) {
