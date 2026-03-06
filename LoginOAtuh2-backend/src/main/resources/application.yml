@@ -6,9 +6,9 @@ spring:
     # Soporta dos formatos de Railway:
     # 1) JDBC_DATABASE_URL = jdbc:mysql://...
     # 2) MYSQL_URL = mysql://... (se transforma a jdbc:mysql://...)
-    url: ${JDBC_DATABASE_URL:jdbc:${MYSQL_URL:}}
-    username: ${DB_USERNAME:${MYSQLUSER:}}
-    password: ${DB_PASSWORD:${MYSQLPASSWORD:}}
+    url: jdbc:mysql://${MYSQLHOST}:${MYSQLPORT}/${MYSQLDATABASE}?createDatabaseIfNotExist=true&serverTimezone=UTC
+    username: ${MYSQLUSER}
+    password: ${MYSQLPASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
   
   jpa: # Debe estar al mismo nivel que 'datasource'
@@ -17,7 +17,7 @@ spring:
     show-sql: false
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.MySQL8Dialect
+        dialect: org.hibernate.dialect.MySQLDialect
 
   security: # Debe estar al mismo nivel que 'datasource' y 'jpa'
     oauth2:
