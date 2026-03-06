@@ -1,11 +1,13 @@
 server:
   port: ${PORT:8080}
-  forward-headers-strategy: framework
+  forward-headers-strategy: framework # VITAL para que Spring sepa que está detrás de un Proxy (Railway)
   servlet:
     session:
       cookie:
-        secure: true
-        same-site: none
+        name: JSESSIONID
+        # Estas variables las definiremos en el panel de Railway
+        secure: ${COOKIE_SECURE:false} 
+        same-site: ${COOKIE_SAMESITE:lax}
         http-only: true
 
 spring:

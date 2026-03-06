@@ -53,16 +53,19 @@ public class SecurityConfig {
 
 	@Bean
 	public CorsConfigurationSource corsConfigurationSource() {
-		CorsConfiguration config = new CorsConfiguration();
-		// IMPORTANTE: Exactamente el puerto de tu Frontend
-		config.setAllowedOrigins(List.of("http://localhost:5173"));
-		config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-		config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With"));
-		config.setAllowCredentials(true); // PERMITE enviar la cookie JSESSIONID
+	    CorsConfiguration config = new CorsConfiguration();
+	    
+	    // CAMBIO CLAVE: Usar la variable inyectada, no el texto fijo
+	    config.setAllowedOrigins(List.of(allowedOrigins)); 
+	    
+	    config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+	    // Agregamos "Accept" y "Authorization" para evitar bloqueos
+	    config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept"));
+	    config.setAllowCredentials(true); 
 
-		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-		source.registerCorsConfiguration("/**", config);
-		return source;
+	    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+	    source.registerCorsConfiguration("/**", config);
+	    return source;
 	}
 
 	@Bean
