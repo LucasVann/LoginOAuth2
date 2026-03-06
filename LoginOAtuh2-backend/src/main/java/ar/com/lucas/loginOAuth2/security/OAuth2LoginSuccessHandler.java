@@ -31,9 +31,10 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
 	public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
 			Authentication authentication) throws IOException {
 
+		// Ahora esto ya no lanzará RuntimeException, sino que creará al usuario
 		AppUser user = userService.getAppUserFromAuthentication(authentication);
-		String token = jwtService.generateToken(authentication);
 
+		// El resto de tu lógica de redirección...
 		String targetUrl = frontendUrl + "/login-success";
 		getRedirectStrategy().sendRedirect(request, response, targetUrl);
 	}
