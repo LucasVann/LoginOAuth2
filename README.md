@@ -12,6 +12,7 @@ Este proyecto es un sistema de autenticación completo que utiliza **Java 17 con
 2. **Frontend**:
    - Entrar en `LoginOAuth2-frontend/`, ejecutar `npm install` y luego `npm run dev`.
 
+
 ## 🚂 Railway (importante para error de Railpack)
 Si desplegás el repo completo en la raíz, Railway ve un **monorepo** y puede fallar con:
 `Railpack could not determine how to build the app`.

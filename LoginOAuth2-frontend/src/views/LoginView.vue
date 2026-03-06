@@ -48,6 +48,7 @@ const form = ref({
 // Lógica para Login con Usuario/Password
 const handleClassicLogin = async () => {
   try {
+
     // 1. Enviamos JSON al backend
     const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
     const response = await fetch(`${apiUrl}/auth/login`, {
@@ -56,6 +57,11 @@ const handleClassicLogin = async () => {
       credentials: 'include',
       body: JSON.stringify({
         email: form.value.username,
+
+    // 1. Enviamos el objeto plano. Axios le pone automáticamente Content-Type: application/json
+    const response = await axios.post('/auth/login', {
+        email: form.value.username, // Asegurate que la llave coincida con el DTO (email)
+
         password: form.value.password
       })
     });

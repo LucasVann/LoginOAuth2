@@ -79,6 +79,7 @@ const isFormValid = computed(() => {
 const handleRegister = async () => {
   loading.value = true;
   try {
+
     const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
     const res = await fetch(`${apiUrl}/auth/register`, {
       method: 'POST',
@@ -88,6 +89,8 @@ const handleRegister = async () => {
     });
     const data = await res.json();
 
+    const res = await axios.post('/auth/register', form.value);
+   
     // Verificamos tu boolean 'success' del DTO de Spring
     if (res.ok && data.success) {
       alert(data.message || "¡Registro exitoso!");
