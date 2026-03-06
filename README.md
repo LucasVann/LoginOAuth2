@@ -54,3 +54,26 @@ Configurar en Railway:
 * Login manual con JWT.
 * Registro de usuarios con validaciones.
 * Login social con OAuth2.
+
+
+## 🧯 Troubleshooting Railway
+
+### Error frontend: `Rollup failed to resolve import "axios" from "/app/src/main.js"`
+Si ves ese error, Railway está construyendo una versión vieja del código o un servicio apuntando a otra rama/commit.
+En la versión actual el frontend ya no importa Axios en `src/main.js` y usa `fetch`.
+
+Checklist:
+- Verificá que el servicio frontend apunte al repo/rama correctos.
+- Verificá `Root Directory = LoginOAuth2-frontend`.
+- Hacé redeploy del último commit.
+
+### Error backend: `Driver ... does not accept jdbcUrl, mysql://...`
+Ese error aparece cuando se pasa `mysql://...` donde Java espera `jdbc:mysql://...`.
+
+La app ahora soporta ambos formatos:
+- `JDBC_DATABASE_URL=jdbc:mysql://...`
+- o `MYSQL_URL=mysql://...` (se transforma automáticamente a `jdbc:mysql://...`).
+
+También soporta credenciales por:
+- `DB_USERNAME` / `DB_PASSWORD`
+- o `MYSQLUSER` / `MYSQLPASSWORD`.

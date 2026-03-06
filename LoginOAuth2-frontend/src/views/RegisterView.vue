@@ -88,6 +88,7 @@ const handleRegister = async () => {
       body: JSON.stringify(form.value)
     });
     const data = await res.json();
+
     const res = await axios.post('/auth/register', form.value);
    
     // Verificamos tu boolean 'success' del DTO de Spring
