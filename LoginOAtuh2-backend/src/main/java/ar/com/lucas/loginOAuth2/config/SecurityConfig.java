@@ -51,7 +51,7 @@ public class SecurityConfig {
 	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 		http.csrf(csrf -> csrf.disable()).cors(Customizer.withDefaults()).sessionManagement(session -> session
 				// Permite que Spring cree una sesión para guardar la auth de Google
-				.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+				.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)).cors(Customizer.withDefaults())
 				.authorizeHttpRequests(auth -> auth.requestMatchers("/auth/**", "/login/**", "/oauth2/**").permitAll()
 						.anyRequest().authenticated())
 				.oauth2Login(oauth2 -> oauth2.successHandler(oAuth2LoginSuccessHandler));

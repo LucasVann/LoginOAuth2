@@ -22,7 +22,10 @@ onMounted(async () => {
   try {
     const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
-    // 1. Pedimos el Token. El navegador enviará la cookie JSESSIONID automáticamente
+    // Agregamos un pequeño delay de 500ms para asegurar que la sesión 
+    // en el servidor esté lista tras la redirección
+    await new Promise(resolve => setTimeout(resolve, 500));
+
     const tokenRes = await axios.get(`${apiUrl}/auth/token`, { 
       withCredentials: true 
     });
@@ -32,18 +35,17 @@ onMounted(async () => {
     if (token) {
       localStorage.setItem('jwt', token);
       
-      // 2. Usamos el Bearer token para el resto de la app
       const userRes = await axios.get(`${apiUrl}/user/me`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
       user.value = userRes.data.data;
-      setTimeout(() => router.push('/dashboard'), 2000);
-    } else {
-        throw new Error("Token no recibido");
+      // Redirección inmediata si todo sale bien
+      router.push('/dashboard');
     }
   } catch (error) {
-    console.error("Error en el flujo de login:", error.response?.data || error.message);
+    console.error("Detalle del error 401:", error.response?.data);
+    // Si da 401, algo falló en la sesión. Reintentamos o mandamos al login.
     // router.push('/login'); 
   } finally {
     loading.value = false;
