@@ -12,6 +12,26 @@ Este proyecto es un sistema de autenticación completo que utiliza **Java 17 con
 2. **Frontend**:
    - Entrar en `LoginOAuth2-frontend/`, ejecutar `npm install` y luego `npm run dev`.
 
+
+## 🚂 Railway (importante para error de Railpack)
+Si desplegás el repo completo en la raíz, Railway ve un **monorepo** y puede fallar con:
+`Railpack could not determine how to build the app`.
+
+### Solución correcta
+Creá **2 servicios** en Railway dentro del mismo proyecto:
+
+1. **Servicio backend** (Spring Boot)
+   - Root Directory: `LoginOAtuh2-backend`
+   - Build Command: `./mvnw -DskipTests package`
+   - Start Command: `java -jar target/*.jar`
+
+2. **Servicio frontend** (Vue)
+   - Root Directory: `LoginOAuth2-frontend`
+   - Build Command: `npm ci && npm run build`
+   - Start Command: `npm run preview -- --host 0.0.0.0 --port $PORT`
+
+> No uses el nombre del repo para armar URLs. Usá los dominios públicos que Railway asigna a cada servicio.
+
 ## 🌐 Variables de entorno (Railway)
 
 ### Backend (servicio Spring Boot)
