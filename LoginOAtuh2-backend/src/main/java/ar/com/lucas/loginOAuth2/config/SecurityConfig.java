@@ -50,35 +50,33 @@ public class SecurityConfig {
 	@Bean
 	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 		http.csrf(csrf -> csrf.disable()).cors(Customizer.withDefaults()).sessionManagement(session -> session
-				// Permite que Spring cree una sesión para guardar la auth de Google
-				.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)).cors(Customizer.withDefaults())
+				// Aseguramos que Spring use sesiones de Servlet
+				.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
 				.authorizeHttpRequests(auth -> auth.requestMatchers("/auth/**", "/login/**", "/oauth2/**").permitAll()
 						.anyRequest().authenticated())
-				.oauth2Login(oauth2 -> oauth2.successHandler(oAuth2LoginSuccessHandler));
+				.oauth2Login(oauth -> oauth.successHandler(oAuth2LoginSuccessHandler));
 
 		return http.build();
+	}
+
+	// Verifica que tu Bean de CORS permita explícitamente las credenciales
+	@Bean
+	public CorsConfigurationSource corsConfigurationSource() {
+		CorsConfiguration configuration = new CorsConfiguration();
+		// Usa la lista de tus dominios de Railway sin el "/" al final
+		configuration.setAllowedOrigins(Arrays.asList("https://loginoauth2-frontend-production.up.railway.app"));
+		configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+		configuration.setAllowedHeaders(Arrays.asList("*"));
+		configuration.setAllowCredentials(true); // <--- ESTO ES VITAL
+
+		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+		source.registerCorsConfiguration("/**", configuration);
+		return source;
 	}
 
 	@Bean
 	public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
 		return configuration.getAuthenticationManager();
-	}
-
-	@Bean
-	public CorsConfigurationSource corsConfigurationSource() {
-		CorsConfiguration configuration = new CorsConfiguration();
-		// Separar orígenes por coma para soportar local y producción
-		List<String> origins = Arrays.asList(allowedOrigins.split(","));
-
-		configuration.setAllowedOrigins(origins);
-		configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-		configuration.setAllowedHeaders(Arrays.asList("*"));
-		configuration.setAllowCredentials(true); // Crucial para recibir la JSESSIONID
-		configuration.setExposedHeaders(Arrays.asList("Authorization"));
-
-		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-		source.registerCorsConfiguration("/**", configuration);
-		return source;
 	}
 
 	@Bean

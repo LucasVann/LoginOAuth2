@@ -32,16 +32,18 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
 	public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
 	        Authentication authentication) throws IOException {
 
-	    // 1. Aseguramos que el usuario se cree/recupere de la DB
+	    // 1. Persistimos el usuario en la DB (Asegúrate que UserService tenga @Transactional)
 	    userService.getAppUserFromAuthentication(authentication);
 
-	    // 2. FORZAR el guardado del contexto en la sesión
+	    // 2. REFORZAR: Asegurar que el contexto tenga la autenticación activa
+	    SecurityContextHolder.getContext().setAuthentication(authentication);
+
+	    // 3. FORZAR el guardado físico en la sesión (esto genera la JSESSIONID válida)
 	    HttpSessionSecurityContextRepository repo = new HttpSessionSecurityContextRepository();
 	    repo.saveContext(SecurityContextHolder.getContext(), request, response);
 
-	    // 3. Redirigir
-	    String targetUrl = frontendUrl + "/login-success";
-	    getRedirectStrategy().sendRedirect(request, response, targetUrl);
+	    // 4. Redirigir al frontend
+	    getRedirectStrategy().sendRedirect(request, response, frontendUrl + "/login-success");
 	}
 
 	private Provider checkProvider(String auth) {
