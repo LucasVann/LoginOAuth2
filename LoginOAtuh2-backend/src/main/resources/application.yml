@@ -1,5 +1,6 @@
 server:
   port: ${PORT:8080} # Railway asignará el puerto dinámicamente
+  forward-headers-strategy: framework
 
 spring:
   datasource:
