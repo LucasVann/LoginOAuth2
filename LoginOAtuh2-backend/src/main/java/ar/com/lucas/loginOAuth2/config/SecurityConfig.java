@@ -54,12 +54,9 @@ public class SecurityConfig {
 	@Bean
 	public CorsConfigurationSource corsConfigurationSource() {
 	    CorsConfiguration config = new CorsConfiguration();
-	    
-	    // CAMBIO CLAVE: Usar la variable inyectada, no el texto fijo
 	    config.setAllowedOrigins(List.of(allowedOrigins)); 
-	    
 	    config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-	    // Agregamos "Accept" y "Authorization" para evitar bloqueos
+	    // Agregamos "Accept" y "X-Requested-With" explícitamente
 	    config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept"));
 	    config.setAllowCredentials(true); 
 
