@@ -48,14 +48,14 @@ public class SecurityConfig {
 
 	@Bean
 	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-		http.csrf(csrf -> csrf.disable()) // Recordá deshabilitar CSRF para APIs
-				.cors(Customizer.withDefaults()) // Activamos CORS
-				.authorizeHttpRequests(auth -> auth
-						// REGLA DE ORO: Tus endpoints de registro y login MANUAL deben ser públicos
+		http.csrf(csrf -> csrf.disable())
+				// 1. Activar CORS con la configuración del Bean de arriba
+				.cors(Customizer.withDefaults()).authorizeHttpRequests(auth -> auth
+						// 2. Permitir explícitamente el registro, login y el token
 						.requestMatchers("/auth/**").permitAll().requestMatchers("/login/**", "/oauth2/**").permitAll()
-
-						// El resto requiere autenticación
-						.anyRequest().authenticated())
+						// 3. Opcional: Permitir peticiones OPTIONS (CORS Preflight) a todo
+						.requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll().anyRequest()
+						.authenticated())
 				.oauth2Login(oauth2 -> oauth2.successHandler(oAuth2LoginSuccessHandler));
 
 		return http.build();
@@ -70,19 +70,23 @@ public class SecurityConfig {
 	public CorsConfigurationSource corsConfigurationSource() {
 		CorsConfiguration configuration = new CorsConfiguration();
 
+		// Convertimos el String separado por comas en una lista real
+		// Si estás en local, usará "http://localhost:5173"
+		// Si estás en Railway, usará la URL de producción
 		List<String> origins = Arrays.stream(allowedOrigins.split(",")).map(String::trim)
 				.filter(origin -> !origin.isEmpty()).collect(Collectors.toList());
 
 		configuration.setAllowedOrigins(origins);
+
+		// Métodos permitidos
 		configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
 
-		// CAMBIO CLAVE: Permitir todos los headers para evitar el error de "preflight"
+		// IMPORTANTE: Permitir todos los headers para evitar errores de "preflight"
 		configuration.setAllowedHeaders(Arrays.asList("*"));
 
-		// Opcional: Exponer headers si vas a usar el Token JWT en el header
-		configuration.setExposedHeaders(Arrays.asList("Authorization"));
-
+		// Permitir el envío de Cookies y el header de Authorization
 		configuration.setAllowCredentials(true);
+		configuration.setExposedHeaders(Arrays.asList("Authorization"));
 
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration("/**", configuration);
