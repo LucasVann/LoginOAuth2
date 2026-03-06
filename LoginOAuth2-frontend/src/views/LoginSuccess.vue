@@ -24,6 +24,10 @@ onMounted(async () => {
     const res = await fetch(`${apiUrl}/auth/token`, { credentials: 'include' });
     const tokenData = await res.json();
     const token = tokenData?.data?.token;
+
+    const res = await axios.get('/auth/token', { withCredentials: true });
+    const token = res.data.data.token;
+
     
     if (token) {
       localStorage.setItem('jwt', token);
@@ -32,6 +36,10 @@ onMounted(async () => {
       const userRes = await fetch(`${apiUrl}/user/me`, {
         headers: { Authorization: `Bearer ${token}` },
         credentials: 'include'
+
+      const userRes = await axios.get('/user/me', {
+        headers: { Authorization: `Bearer ${token}` }
+
       });
       const userData = await userRes.json();
       user.value = userData.data;
