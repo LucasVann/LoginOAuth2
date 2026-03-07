@@ -1,79 +1,53 @@
-# LoginOAuth2 - Fullstack Project
+🚀 Fullstack Auth System | Spring Boot & Vue.js
+Este proyecto es una implementación profesional de un sistema de autenticación que combina OAuth 2.0 (Google) y JWT (JSON Web Tokens). Está diseñado para demostrar el manejo seguro de identidades y la persistencia de datos en aplicaciones modernas desacopladas.
 
-Este proyecto es un sistema de autenticación completo que utiliza **Java 17 con Spring Security** en el backend y **Vue 3** en el frontend.
+🔗 Demo en Vivo
+Puedes probar la aplicación funcionando en tiempo real a través de los siguientes enlaces:
 
-## 🚀 Estructura del Proyecto
-* **LoginOAtuh2-backend/**: API REST con Spring Boot, JWT y OAuth2 (Google/GitHub).
-* **LoginOAuth2-frontend/**: Interfaz de usuario moderna con Vue.js y Axios.
+🌐 Frontend: https://loginoauth2-frontend-production.up.railway.app
 
-## 🛠️ Instalación Rápida
-1. **Backend**:
-   - Entrar en `LoginOAtuh2-backend/` y ejecutar `./mvnw spring-boot:run`.
-2. **Frontend**:
-   - Entrar en `LoginOAuth2-frontend/`, ejecutar `npm install` y luego `npm run dev`.
+⚙️ Backend API: https://loginoauth2-backend-production.up.railway.app
 
+Instrucciones de prueba: Simplemente haz clic en "Iniciar sesión con Google" en el frontend. El sistema creará automáticamente tu perfil en la base de datos y te redirigirá a un panel privado.
 
-## 🚂 Railway (importante para error de Railpack)
-Si desplegás el repo completo en la raíz, Railway ve un **monorepo** y puede fallar con:
-`Railpack could not determine how to build the app`.
+🛠️ Tecnologías y Arquitectura
+El proyecto utiliza un stack moderno enfocado en la seguridad y la escalabilidad:
 
-### Solución correcta
-Creá **2 servicios** en Railway dentro del mismo proyecto:
+Backend
+Java 17 & Spring Boot 3: Framework principal para la lógica de negocio.
 
-1. **Servicio backend** (Spring Boot)
-   - Root Directory: `LoginOAtuh2-backend`
-   - Build Command: `./mvnw -DskipTests package`
-   - Start Command: `java -jar target/*.jar`
+Spring Security & OAuth2 Client: Gestión integral de la autenticación social.
 
-2. **Servicio frontend** (Vue)
-   - Root Directory: `LoginOAuth2-frontend`
-   - Build Command: `npm ci && npm run build`
-   - Start Command: `npm run preview -- --host 0.0.0.0 --port $PORT`
+JWT (JSON Web Token): Implementación de seguridad stateless para la comunicación con el frontend.
 
-> No uses el nombre del repo para armar URLs. Usá los dominios públicos que Railway asigna a cada servicio.
+MySQL & Spring Data JPA: Almacenamiento persistente de perfiles de usuario.
 
-## 🌐 Variables de entorno (Railway)
+Frontend
+Vue.js 3 (Composition API): Interfaz de usuario reactiva y eficiente.
 
-### Backend (servicio Spring Boot)
-Configurar en Railway:
-- `PORT` (Railway lo setea automáticamente)
-- `JDBC_DATABASE_URL`
-- `DB_USERNAME`
-- `DB_PASSWORD`
-- `GOOGLE_CLIENT_ID`
-- `GOOGLE_CLIENT_SECRET`
-- `FRONTEND_URL` (ej: `https://tu-frontend.railway.app`)
-- `ALLOWED_ORIGINS` (ej: `https://tu-frontend.railway.app` o múltiples separadas por coma)
+Axios: Cliente HTTP configurado para el manejo de sesiones seguras (withCredentials).
 
-### Frontend (servicio Vue)
-Configurar en Railway:
-- `VITE_API_URL` (ej: `https://tu-backend.railway.app`)
-- `VITE_APP_URL` (ej: `https://tu-frontend.railway.app`)
+Infraestructura (Cloud)
+Railway: Despliegue automatizado y gestión de variables de entorno.
 
-## 🔐 Características
-* Login manual con JWT.
-* Registro de usuarios con validaciones.
-* Login social con OAuth2.
+Seguridad Web: Configuración avanzada de CORS y políticas de Cookies (SameSite: None) para producción.
 
+💡 Desafíos Técnicos Destacados
+Para este despliegue, resolví retos críticos que demuestran mi conocimiento en arquitectura web:
 
-## 🧯 Troubleshooting Railway
+Intercambio de Sesión por Token: Implementé un flujo donde la sesión inicial de Google se transforma en un JWT seguro, permitiendo que el frontend sea totalmente independiente del backend.
 
-### Error frontend: `Rollup failed to resolve import "axios" from "/app/src/main.js"`
-Si ves ese error, Railway está construyendo una versión vieja del código o un servicio apuntando a otra rama/commit.
-En la versión actual el frontend ya no importa Axios en `src/main.js` y usa `fetch`.
+Seguridad Cross-Domain: Configuré el backend para que el navegador acepte cookies entre dominios distintos en la nube, manejando los atributos Secure y SameSite necesarios para el protocolo HTTPS.
 
-Checklist:
-- Verificá que el servicio frontend apunte al repo/rama correctos.
-- Verificá `Root Directory = LoginOAuth2-frontend`.
-- Hacé redeploy del último commit.
+Persistencia Transparente: El sistema realiza un "Just-in-Time Provisioning", registrando al usuario en la base de datos local al momento de su primer ingreso vía Google.
 
-### Error backend: `Driver ... does not accept jdbcUrl, mysql://...`
-Ese error aparece cuando se pasa `mysql://...` donde Java espera `jdbc:mysql://...`.
+📂 Organización del Código
+/config: Seguridad, filtros de JWT y políticas de CORS.
 
-La app ahora soporta ambos formatos:
-- `JDBC_DATABASE_URL=jdbc:mysql://...`
-- o `MYSQL_URL=mysql://...` (se transforma automáticamente a `jdbc:mysql://...`).
+/security: Handlers de éxito/fallo y lógica de generación de tokens.
 
-También soporta credenciales por:
-- `DB_USERNAME` / `DB_PASSWORD`
-- o `MYSQLUSER` / `MYSQLPASSWORD`.
+/service: Lógica de negocio y gestión de usuarios.
+
+/controller: Endpoints REST para autenticación y recursos protegidos.
+
+Desarrollado por Lucas Ingeniero de Software con enfoque en Backend y Seguridad.
