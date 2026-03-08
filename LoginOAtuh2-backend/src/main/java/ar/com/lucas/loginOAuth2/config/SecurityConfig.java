@@ -43,9 +43,10 @@ public class SecurityConfig {
 			throws Exception {
 		http.csrf(csrf -> csrf.disable()).cors(Customizer.withDefaults())
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
-				.authorizeHttpRequests(
-						auth -> auth.requestMatchers("/auth/**", "/login/**", "/oauth2/**", "/favicon.ico").permitAll()
-								.anyRequest().authenticated())
+				.authorizeHttpRequests(auth -> auth
+						// Agregamos "/error" y "/favicon.ico" a la lista blanca
+						.requestMatchers("/auth/**", "/login/**", "/oauth2/**", "/favicon.ico", "/error").permitAll()
+						.anyRequest().authenticated())
 				.oauth2Login(oauth -> oauth.successHandler(successHandler)); // Inyectado aquí
 
 		return http.build();
@@ -53,16 +54,16 @@ public class SecurityConfig {
 
 	@Bean
 	public CorsConfigurationSource corsConfigurationSource() {
-	    CorsConfiguration config = new CorsConfiguration();
-	    config.setAllowedOrigins(List.of(allowedOrigins)); 
-	    config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-	    // Agregamos "Accept" y "X-Requested-With" explícitamente
-	    config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept"));
-	    config.setAllowCredentials(true); 
+		CorsConfiguration config = new CorsConfiguration();
+		config.setAllowedOrigins(List.of(allowedOrigins));
+		config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+		// Agregamos "Accept" y "X-Requested-With" explícitamente
+		config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept"));
+		config.setAllowCredentials(true);
 
-	    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-	    source.registerCorsConfiguration("/**", config);
-	    return source;
+		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+		source.registerCorsConfiguration("/**", config);
+		return source;
 	}
 
 	@Bean

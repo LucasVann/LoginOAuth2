@@ -8,17 +8,19 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 
-import ar.com.lucas.loginOAuth2.entities.Provider;
 import ar.com.lucas.loginOAuth2.entities.AppUser;
+import ar.com.lucas.loginOAuth2.entities.Provider;
 import ar.com.lucas.loginOAuth2.repository.UserRepository;
 
 @Service
 public class CustomOAuth2UserService extends DefaultOAuth2UserService {
 
 	private final UserRepository userRepository;
+	private final String email;
 
 	public CustomOAuth2UserService(UserRepository userRepository) {
 		this.userRepository = userRepository;
+		this.email = "";
 	}
 
 	@Override
@@ -26,15 +28,34 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
 
 		OAuth2User oAuth2User = super.loadUser(userRequest);
 
-		String email = oAuth2User.getAttribute("email");
-		String name = oAuth2User.getAttribute("name");
+		String registrationId = userRequest.getClientRegistration().getRegistrationId();
+		Provider provider;
+		String tempEmail = "";
+		String tempname = "";
 
-		// Buscar usuario en DB
-		AppUser user = userRepository.findByEmail(email).orElseGet(() -> {
+		if ("github".equalsIgnoreCase(registrationId)) {
+			tempEmail = oAuth2User.getAttribute("email");
+			if (tempEmail == null) {
+				// A veces GitHub no devuelve el email en el mapa principal,
+				// habría que pedirlo con una llamada extra o usar el login como fallback
+				tempEmail = oAuth2User.getAttribute("login") + "@github.com";
+			}
+			tempname = oAuth2User.getAttribute("login");
+			provider = Provider.GITHUB;
+		} else {
+			// Lógica de Google
+			tempEmail = oAuth2User.getAttribute("email");
+			tempname = oAuth2User.getAttribute("name");
+			provider = Provider.GOOGLE;
+		}
+
+		final String finalName = tempname;
+		final String finalEmail = tempEmail; // Esta es la que usas dentro de la Lambda
+		userRepository.findByEmail(finalEmail).orElseGet(() -> {
 			AppUser newUser = new AppUser();
-			newUser.setEmail(email);
-			newUser.setUsername(name);
-			newUser.setProvider(Provider.GOOGLE);
+			newUser.setEmail(finalEmail);
+			newUser.setUsername(finalName);
+			newUser.setProvider(provider);
 			return userRepository.save(newUser);
 		});
 
