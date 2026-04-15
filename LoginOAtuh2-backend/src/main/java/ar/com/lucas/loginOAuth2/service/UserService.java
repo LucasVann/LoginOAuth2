@@ -6,19 +6,30 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 
-import ar.com.lucas.loginOAuth2.dto.UserResponseDto;
+import ar.com.lucas.loginOAuth2.dto.UserResponseDTO;
 import ar.com.lucas.loginOAuth2.entities.AppUser;
 import ar.com.lucas.loginOAuth2.entities.Provider;
 import ar.com.lucas.loginOAuth2.repository.UserRepository;
+import ar.com.lucas.loginOAuth2.security.JwtService;
 
 @Service
 public class UserService {
 
 	private static final Logger log = LoggerFactory.getLogger(UserService.class);
-	private final UserRepository userRepository;
 
-	public UserService(UserRepository userRepository) {
+	private final UserRepository userRepository;
+	private final JwtService jwtService;
+
+	public UserService(UserRepository userRepository, JwtService jwtService) {
 		this.userRepository = userRepository;
+		this.jwtService = jwtService;
+	}
+
+	public UserResponseDTO getUserInfoFromToken(String authHeader) {
+		String email = jwtService.extractEmail(authHeader.replace("Bearer ", ""));
+		AppUser user = userRepository.findByEmail(email)
+				.orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+		return UserResponseDTO.fromEntity(user);
 	}
 
 	public AppUser findUserByAuthentication(Authentication authentication) {
@@ -38,25 +49,24 @@ public class UserService {
 	}
 
 	public AppUser getAppUserFromAuthentication(Authentication authentication) {
-	    OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
-	    String email = oAuth2User.getAttribute("email");
-	    String name = oAuth2User.getAttribute("name");
+		OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
+		String email = oAuth2User.getAttribute("email");
+		String name = oAuth2User.getAttribute("name");
 
-	    // Buscamos al usuario por email
-	    return userRepository.findByEmail(email)
-	        .orElseGet(() -> {
-	            // Si no existe, lo creamos y guardamos en la DB
-	            AppUser newUser = new AppUser();
-	            newUser.setEmail(email);
-	            newUser.setUsername(name != null ? name : email);
-	            newUser.setProvider(Provider.GOOGLE); // O detectar el provider dinámicamente
-	            newUser.setEnabled(true);
-	            // No seteamos password porque es OAuth2
-	            return userRepository.save(newUser);
-	        });
+		// Buscamos al usuario por email
+		return userRepository.findByEmail(email).orElseGet(() -> {
+			// Si no existe, lo creamos y guardamos en la DB
+			AppUser newUser = new AppUser();
+			newUser.setEmail(email);
+			newUser.setUsername(name != null ? name : email);
+			newUser.setProvider(Provider.GOOGLE); // O detectar el provider dinámicamente
+			newUser.setEnabled(true);
+			// No seteamos password porque es OAuth2
+			return userRepository.save(newUser);
+		});
 	}
 
-	public UserResponseDto getUserDtoFromAuth(Authentication auth) {
+	public UserResponseDTO getUserDtoFromAuth(Authentication auth) {
 		// 1. Validamos que la autenticación no sea nula (Regla de seguridad)
 		if (auth == null || !auth.isAuthenticated()) {
 			log.warn("Intento de acceso a /me sin autenticación válida");
@@ -72,8 +82,9 @@ public class UserService {
 
 		// 3. Mapeamos a DTO (Información no sensible)
 		// Aquí decidimos exactamente qué ve el frontend y qué no
-		return new UserResponseDto(user.getId(), user.getEmail(), user.getUsername(), user.getProvider().toString(),
+		return new UserResponseDTO(user.getId(), user.getEmail(), user.getUsername(), user.getProvider().toString(),
 				user.getPersonalData() != null ? user.getPersonalData().getFirstName() : "Sin nombre",
 				user.getPersonalData() != null ? user.getPersonalData().getLastName() : "Sin apellido");
 	}
+
 }

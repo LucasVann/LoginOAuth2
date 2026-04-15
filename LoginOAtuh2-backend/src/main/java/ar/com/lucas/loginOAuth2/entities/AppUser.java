@@ -9,6 +9,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import ar.com.lucas.loginOAuth2.entities.PersonalData;
+import ar.com.lucas.loginOAuth2.entities.Provider;
+import ar.com.lucas.loginOAuth2.entities.Roles;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

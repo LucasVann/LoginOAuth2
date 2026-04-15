@@ -4,12 +4,12 @@ import java.io.IOException;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import ar.com.lucas.loginOAuth2.service.CustomOAuth2UserService;
+import ar.com.lucas.loginOAuth2.entities.AppUser;
+import ar.com.lucas.loginOAuth2.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,50 +19,30 @@ import jakarta.servlet.http.HttpServletResponse;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
 	private final JwtService jwtService;
-	private final CustomOAuth2UserService customOAuth2UserService;
+	private final UserRepository userRepository;
 
-	public JwtAuthenticationFilter(JwtService jwtService, CustomOAuth2UserService customOAuth2UserService) {
+	public JwtAuthenticationFilter(JwtService jwtService, UserRepository userRepository) {
 		this.jwtService = jwtService;
-		this.customOAuth2UserService = customOAuth2UserService;
+		this.userRepository = userRepository;
 	}
 
 	@Override
-	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
 
-		String authHeader = request.getHeader("Authorization");
+		String header = request.getHeader("Authorization");
+		if (header != null && header.startsWith("Bearer ")) {
+			String token = header.substring(7);
+			if (jwtService.isTokenValid(token)) {
+				String email = jwtService.extractEmail(token);
+				AppUser user = userRepository.findByEmail(email)
+						.orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
 
-		// 1️⃣ Si no hay token → seguir
-		if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-			filterChain.doFilter(request, response);
-			return;
-		}
-
-		String jwt = authHeader.substring(7);
-		String email = jwtService.extractUsername(jwt);
-
-		System.out.println("JWT: " + jwt);
-		System.out.println("Email: " + email);
-		System.out.println("Auth antes: " + SecurityContextHolder.getContext().getAuthentication());
-
-		// 2️⃣ Si ya está autenticado → no pisar
-		if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-
-			UserDetails userDetails = customOAuth2UserService.loadUserByUsername(email);
-
-			// 3️⃣ Validar token
-			if (jwtService.isTokenValid(jwt, userDetails)) {
-
-				UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(userDetails,
-						null, userDetails.getAuthorities());
-
-				authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-
-				// 🔥 ESTA LÍNEA ES LA CLAVE DE TODO
-				SecurityContextHolder.getContext().setAuthentication(authToken);
+				UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(user, null,
+						user.getAuthorities());
+				SecurityContextHolder.getContext().setAuthentication(auth);
 			}
 		}
-
-		filterChain.doFilter(request, response);
+		chain.doFilter(request, response);
 	}
 }

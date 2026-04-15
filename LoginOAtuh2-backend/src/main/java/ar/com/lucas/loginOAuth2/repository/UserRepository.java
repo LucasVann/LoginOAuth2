@@ -12,6 +12,8 @@ import ar.com.lucas.loginOAuth2.entities.Provider;
 public interface UserRepository extends JpaRepository<AppUser, Long> {
 	
 	 Optional<AppUser> findByEmail(String email);
+	 
+	 Optional<AppUser> findByUsername(String userName);
 
 	 Optional<AppUser> findByProviderAndProviderId(Provider google, String providerId);
 	 

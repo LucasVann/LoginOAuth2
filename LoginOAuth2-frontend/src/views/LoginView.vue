@@ -49,29 +49,21 @@ const form = ref({
 // Lógica para Login con Usuario/Password
 const handleClassicLogin = async () => {
   try {
-    // 2. Usamos la URL de entorno que configuramos para Railway
-    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080'; 
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
-    // 3. Limpiamos la mezcla de fetch y axios. Usamos solo AXIOS que es más limpio.
-    const response = await axios.post(`${apiUrl}/auth/login`, {
-      email: form.value.username, 
+    const response = await axios.post(`${apiUrl}/api/auth/local/login`, {
+      username: form.value.username,
       password: form.value.password
-    }, {
-      withCredentials: true // Importante para manejar sesiones/cookies si el backend lo requiere
-    });
+    }, { withCredentials: true });
 
-    // Axios ya devuelve el JSON en la propiedad .data
     const responseData = response.data;
 
     if (responseData.success) {
-      alert("¡Login exitoso!");
-      if(responseData?.data?.token) {
-          localStorage.setItem('token', responseData.data.token);
-      }
-      window.location.href = '/dashboard'; 
+      // Misma key que usa el resto de la app
+      localStorage.setItem('jwt', responseData.data.token);
+      window.location.href = '/dashboard';
     }
   } catch (error) {
-    // Manejo de errores simplificado para que no rompa el build
     const errorMsg = error.response?.data?.message || 'Usuario o contraseña incorrectos';
     alert(errorMsg);
   }

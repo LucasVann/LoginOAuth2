@@ -1,0 +1,52 @@
+server:
+  port: 8080
+  servlet:
+    session:
+      cookie:
+        # IMPORTANTE PARA LOCAL:
+        name: JSESSIONID
+        secure: false       # En local (HTTP) debe ser false para que el navegador la guarde
+        http-only: true     # Seguridad para que JS no acceda a la cookie de sesión
+        same-site: lax      # Permitido para redirecciones entre localhost:8080 y 5173
+        max-age: 3600       # 1 hora de sesión
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/loginoauth2
+    username: root
+    password: lucas
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update 
+    show-sql: true          # Para que veas en consola si se crea el usuario
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:tu_id_aca.apps.googleusercontent.com}
+            client-secret: ${GOOGLE_CLIENT_SECRET:tu_secreto_aca}
+            scope:
+              - email
+              - profile
+            redirect-uri: "{baseUrl}/login/oauth2/code/google"
+
+# Configuración personalizada de tu App
+app:
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  cors:
+    allowed-origins: http://localhost:5173
+  jwt:
+    secret: ${JWT_SECRET:clave_secreta_super_larga_para_local_de_32_caracteres}
+    expiration: 3600000 # 1 hora en ms
+
+logging:
+  level:
+    org.springframework.security: DEBUG # Para ver por qué falla el 401/403 si ocurre
+    org.hibernate.SQL: DEBUG

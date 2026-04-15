@@ -5,10 +5,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import ar.com.lucas.loginOAuth2.dto.LoginRequestDto;
+import ar.com.lucas.loginOAuth2.dto.LoginRequestDTO;
+import ar.com.lucas.loginOAuth2.dto.LoginResponseDTO;
 import ar.com.lucas.loginOAuth2.dto.RegisterRequestDto;
 import ar.com.lucas.loginOAuth2.entities.AppUser;
 import ar.com.lucas.loginOAuth2.entities.PersonalData;
@@ -67,20 +69,20 @@ public class AuthService {
 		userRepository.save(user);
 	}
 
-	public String authenticate(LoginRequestDto dto) {
-		try {
-			// Spring Security valida email y password automáticamente
-			authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(dto.email(), dto.password()));
+	   public LoginResponseDTO authenticate(LoginRequestDTO dto) {
+	        // 1. Spring Security verifica las credenciales
+		   authenticationManager.authenticate(
+	            new UsernamePasswordAuthenticationToken(dto.username(), dto.password())
+	        );
 
-			// Si llegamos acá, el usuario es válido. Buscamos la entidad para el token.
-			AppUser user = userRepository.findByEmail(dto.email())
-					.orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+	        // 2. Buscamos el AppUser completo (interno, no sale del service)
+	        AppUser user = userRepository.findByUsername(dto.username())
+	                .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
 
-			return jwtService.generateToken(user);
+	        // 3. Generamos el token (interno, no sale del service)
+	        String token = jwtService.generateToken(user);
 
-		} catch (AuthenticationException e) {
-			log.warn("Intento de login fallido para: {}", dto.email());
-			throw new RuntimeException("Credenciales inválidas");
-		}
-	}
+	        // 4. Devolvemos solo el DTO al controller
+	        return new LoginResponseDTO(token, user.getEmail());
+	    }
 }

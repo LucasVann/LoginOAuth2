@@ -1,11 +1,8 @@
 package ar.com.lucas.loginOAuth2.controller;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.Arrays;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -13,15 +10,18 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import ar.com.lucas.loginOAuth2.dto.ApiResponse;
-import ar.com.lucas.loginOAuth2.dto.LoginRequestDto;
+import ar.com.lucas.loginOAuth2.dto.LoginRequestDTO;
+import ar.com.lucas.loginOAuth2.dto.LoginResponseDTO;
 import ar.com.lucas.loginOAuth2.dto.RegisterRequestDto;
 import ar.com.lucas.loginOAuth2.security.JwtService;
-import ar.com.lucas.loginOAuth2.security.OAuth2LoginSuccessHandler;
 import ar.com.lucas.loginOAuth2.service.AuthService;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/auth")
+@RequestMapping("/api/auth/local")
 public class AuthController {
 
 	private final AuthService authService;
@@ -32,32 +32,57 @@ public class AuthController {
 		this.jwtService = jwtService;
 	}
 
-	@PostMapping("/register")
-	public ResponseEntity<ApiResponse<Void>> register(@Valid @RequestBody RegisterRequestDto dto) {
-		authService.registerUser(dto);
-		return ResponseEntity.ok(ApiResponse.success("Usuario registrado exitosamente", null));
+	@PostMapping("/login")
+	public ResponseEntity<ApiResponse<LoginResponseDTO>> login(@Valid @RequestBody LoginRequestDTO dto,
+			HttpServletResponse response) {
+		try {
+			LoginResponseDTO loginResponse = authService.authenticate(dto);
+
+			Cookie cookie = new Cookie("pending_jwt", loginResponse.token());
+			cookie.setHttpOnly(true);
+			cookie.setSecure(false); // HTTP = false, HTTPS = true
+			cookie.setPath("/");
+			cookie.setMaxAge(60);
+			response.addCookie(cookie);
+
+			return ApiResponse.ok("Login exitoso, cookie generada", loginResponse);
+		} catch (Exception e) {
+			return ApiResponse.unauthorized("Usuario o contraseña incorrectos");
+		}
 	}
 
-	@PostMapping("/login")
-	public ResponseEntity<ApiResponse<Map<String, String>>> login(@Valid @RequestBody LoginRequestDto dto) {
-		// 1. El controlador no valida contraseñas, lo hace el Service
-		String token = authService.authenticate(dto);
-
-		// 2. Devolvemos el token en nuestro DTO estándar
-		return ResponseEntity.ok(ApiResponse.success("Login exitoso", Map.of("token", token)));
+	@PostMapping("/register")
+	public ResponseEntity<ApiResponse<Void>> register(@Valid @RequestBody RegisterRequestDto dto) {
+		try {
+			authService.registerUser(dto);
+			return ApiResponse.created("Usuario registrado correctamente", null);
+		} catch (IllegalArgumentException e) {
+			return ApiResponse.badRequest(e.getMessage());
+		}
 	}
 
 	@GetMapping("/token")
-	public ResponseEntity<?> getToken(Authentication authentication) {
-		// Si authentication es null, la sesión no se mantuvo
-		if (authentication == null || !authentication.isAuthenticated()) {
-			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ApiResponse("No autenticado", false, null));
+	public ResponseEntity<ApiResponse<LoginResponseDTO>> getTokenFromCookie(HttpServletRequest request) {
+
+		Cookie[] cookies = request.getCookies();
+		if (cookies == null) {
+			return ApiResponse.unauthorized("No hay sesión OAuth2 activa");
 		}
 
-		String token = jwtService.generateToken(authentication);
-		Map<String, String> data = new HashMap<>();
-		data.put("token", token);
+		String pendingToken = Arrays.stream(cookies).filter(c -> c.getName().equals("pending_jwt")).findFirst()
+				.map(Cookie::getValue).orElse(null);
 
-		return ResponseEntity.ok(new ApiResponse("Token generado", true, data));
+		if (pendingToken == null) {
+			return ApiResponse.unauthorized("No hay token pendiente");
+		}
+
+		// Validamos que el token sea legítimo antes de entregarlo
+		if (!jwtService.isTokenValid(pendingToken)) {
+			return ApiResponse.unauthorized("Token inválido o expirado");
+		}
+
+		String email = jwtService.extractEmail(pendingToken);
+		return ApiResponse.ok("Token generado", new LoginResponseDTO(pendingToken, email));
 	}
+
 }

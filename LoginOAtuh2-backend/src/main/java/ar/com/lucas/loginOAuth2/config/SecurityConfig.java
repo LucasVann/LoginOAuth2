@@ -14,40 +14,38 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import ar.com.lucas.loginOAuth2.security.CustomAuthenticationFailureHandler;
+import ar.com.lucas.loginOAuth2.security.JwtAuthenticationFilter;
 import ar.com.lucas.loginOAuth2.security.OAuth2LoginSuccessHandler;
-import ar.com.lucas.loginOAuth2.service.CustomOAuth2UserService;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
-	private final CustomOAuth2UserService customOAuth2UserService;
-	private final CustomAuthenticationFailureHandler failureHandler;
-
+	
+	private final JwtAuthenticationFilter jwtAuthFilter; 
 	@Value("${app.cors.allowed-origins:http://localhost:5173}")
 	private String allowedOrigins;
 
-	// Solo inyectamos lo que NO cause ciclos
-	public SecurityConfig(CustomOAuth2UserService customOAuth2UserService,
-			CustomAuthenticationFailureHandler failureHandler) {
-		this.customOAuth2UserService = customOAuth2UserService;
-		this.failureHandler = failureHandler;
+	public SecurityConfig(JwtAuthenticationFilter jwtAuthFilter) {
+		this.jwtAuthFilter = jwtAuthFilter;
 	}
 
 	@Bean
 	public SecurityFilterChain securityFilterChain(HttpSecurity http, OAuth2LoginSuccessHandler successHandler)
 			throws Exception {
-		http.csrf(csrf -> csrf.disable()).cors(Customizer.withDefaults())
-				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+		http.csrf(csrf -> csrf.disable()).cors(Customizer.withDefaults()) //cookies
+				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // transacciones seguras
+				.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class) // validacion de tokens
 				.authorizeHttpRequests(auth -> auth
-						// Agregamos "/error" y "/favicon.ico" a la lista blanca
-						.requestMatchers("/auth/**", "/login/**", "/oauth2/**", "/favicon.ico", "/error").permitAll()
-						.anyRequest().authenticated())
-				.oauth2Login(oauth -> oauth.successHandler(successHandler)); // Inyectado aquí
+						.requestMatchers("/auth/**", "/login/**", "/oauth2/**", "/favicon.ico", "/error",
+								"/api/auth/**","/api/user/**")
+						.permitAll().anyRequest().authenticated()) // paginas aceptadas por la api
+				.oauth2Login(oauth -> oauth.successHandler(successHandler)); // oauth2 sale bien
+		
 
 		return http.build();
 	}
@@ -57,7 +55,6 @@ public class SecurityConfig {
 		CorsConfiguration config = new CorsConfiguration();
 		config.setAllowedOrigins(List.of(allowedOrigins));
 		config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-		// Agregamos "Accept" y "X-Requested-With" explícitamente
 		config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept"));
 		config.setAllowCredentials(true);
 
