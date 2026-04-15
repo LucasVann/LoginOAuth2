@@ -84,7 +84,7 @@ const handleRegister = async () => {
 
     // 1. Usamos solo Axios (eliminamos el fetch duplicado)
     // Pasamos form.value directamente, Axios lo convierte a JSON solo
-    const response = await axios.post(`${apiUrl}/auth/register`, form.value);
+    const response = await axios.post(`${apiUrl}/api/auth/local/register`, form.value);
     
     // 2. Axios guarda la respuesta del servidor en .data
     const data = response.data;
